@@ -4,6 +4,8 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.exceptions import ValidationError
 from rest_framework.views import APIView
 from rest_framework.response import Response
+from rest_framework.permissions import AllowAny
+from drf_spectacular.utils import extend_schema
 
 from .models import Order
 from .serializers import (
@@ -89,7 +91,9 @@ class OrderDetailAPIView(generics.RetrieveAPIView):
 
 
 class OrderCreateAPIView(APIView):
+    permission_classes = [AllowAny]
 
+    @extend_schema(request=OrderCreateSerializer, responses={201: OrderResponseSerializer})
     def post(self, request):
         serializer = OrderCreateSerializer(
             data=request.data

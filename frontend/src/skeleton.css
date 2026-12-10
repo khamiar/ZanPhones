@@ -1,0 +1,123 @@
+/* Product loading cards: isolated styles keep Bootstrap/card styles from
+   changing their dimensions or overriding the shimmer. */
+.product-card.skeleton-card {
+  padding: 0;
+  background: #fff;
+  overflow: hidden;
+}
+
+.skeleton-card .skeleton {
+  display: block;
+  flex: none;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #eeeeee 25%, #f7f7f7 50%, #eeeeee 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.2s ease-in-out infinite;
+}
+
+.skeleton-product-image {
+  width: 100%;
+  height: 210px;
+}
+.product-grid { width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.product-grid .product-card.skeleton-card { width: 100%; min-width: 0; max-width: none; margin: 0; box-sizing: border-box; }
+.skeleton-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.skeleton-text {
+  width: 100%;
+  height: 16px;
+}
+.skeleton-category {
+  width: 35%;
+  height: 9px;
+  margin-bottom: 3px;
+}
+.skeleton-title {
+  width: 60%;
+  height: 22px;
+  margin-bottom: 4px;
+}
+.skeleton-short {
+  width: 40%;
+}
+
+@keyframes skeleton-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+@media (max-width: 700px) {
+  .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .skeleton-product-image {
+    height: 155px;
+  }
+}
+@media (max-width: 390px) {
+  .skeleton-product-image {
+    height: 130px;
+  }
+}
+
+.page-skeleton {
+  min-height: 260px;
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(240px, 48%) 1fr;
+  gap: 28px;
+  padding: 28px;
+  background: #fff;
+  border: 1px solid #edf0e9;
+  border-radius: 14px;
+}
+.page-skeleton .skeleton-block {
+  height: 260px;
+  border-radius: 12px;
+}
+.page-skeleton-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 10px 0;
+}
+.page-skeleton-lines .skeleton-text {
+  height: 16px;
+}
+.page-skeleton-lines .skeleton-title {
+  height: 27px;
+}
+.page-skeleton-lines .skeleton-block.small {
+  height: 48px;
+  width: 170px;
+  margin-top: auto;
+}
+.page-skeleton-cart {
+  grid-template-columns: 1fr 32%;
+  min-height: 190px;
+}
+.page-skeleton-cart .skeleton-block {
+  height: 150px;
+}
+.page-skeleton-checkout {
+  grid-template-columns: 1fr;
+  max-width: none;
+}
+.page-skeleton-checkout .skeleton-block {
+  height: 420px;
+}
+@media (max-width: 600px) {
+  .page-skeleton {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 16px;
+  }
+  .page-skeleton .skeleton-block {
+    height: 160px;
+  }
+  .page-skeleton-lines {
+    padding: 0;
+  }
+}

@@ -7,6 +7,11 @@ from .models import User
 class CustomUserAdmin(UserAdmin):
     fieldsets = UserAdmin.fieldsets + (
         ("Business Information", {
-            "fields": ("role",)
+            "fields": ("role", "branch")
+        }),
+    )
+    add_fieldsets = UserAdmin.add_fieldsets + (
+        ("Business Information", {
+            "fields": ("role", "branch")
         }),
     )

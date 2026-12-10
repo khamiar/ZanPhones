@@ -1,0 +1,15 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+
+# Private working notes
+idea.txt
+
+# Local databases and uploaded media
+backend/*.sqlite3
+backend/media/
+
+# Python cache files
+__pycache__/
+*.py[cod]
