@@ -8,7 +8,7 @@ from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from branches.models import Branch, BranchStock
+from branches.models import Branch, BranchStock, StockMovement
 from products.models import Category, Product
 from .models import Customer, Order, OrderItem
 
@@ -62,6 +62,13 @@ class CheckoutAPITests(TestCase):
         self.assertEqual(order.items.count(), 1)
         self.assertEqual(response.data["customer_phone"], "0712345678")
         self.assertIn("whatsapp_link", response.data)
+        movement = StockMovement.objects.get()
+        self.assertEqual(movement.branch, self.branch)
+        self.assertEqual(movement.product, self.product)
+        self.assertEqual(movement.movement_type, StockMovement.MovementType.SOLD)
+        self.assertEqual(movement.quantity, 2)
+        self.assertEqual(movement.order, order)
+        self.assertIsNone(movement.performed_by)
 
     def test_missing_or_blank_customer_information_is_rejected(self):
         for customer in (None, {}, {"name": "Amina", "phone": ""}):
@@ -171,6 +178,18 @@ class CheckoutAPITests(TestCase):
         self.assertEqual(Customer.objects.count(), 0)
         self.assertEqual(Order.objects.count(), 0)
         self.assertEqual(OrderItem.objects.count(), 0)
+        self.assertEqual(StockMovement.objects.count(), 0)
+        self.stock.refresh_from_db()
+        self.assertEqual(self.stock.quantity, 10)
+
+    def test_failed_sold_movement_rolls_back_order_items_and_stock(self):
+        with patch("branches.services.StockMovement.objects.create", side_effect=IntegrityError("simulated ledger failure")):
+            with self.assertRaises(IntegrityError):
+                self.post_order()
+
+        self.assertEqual(Order.objects.count(), 0)
+        self.assertEqual(OrderItem.objects.count(), 0)
+        self.assertEqual(StockMovement.objects.count(), 0)
         self.stock.refresh_from_db()
         self.assertEqual(self.stock.quantity, 10)
 

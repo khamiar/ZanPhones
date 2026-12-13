@@ -11,11 +11,11 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
+import { canViewInventory } from "../utils/permissions";
 import "./StaffDashboardPage.css";
 
 const futureSections = [
   { label: "Product catalog", description: "Product information and availability", icon: PackageSearch },
-  { label: "Branch inventory", description: "Stock overview by location", icon: Boxes },
   { label: "Branches", description: "Branch details and assignments", icon: MapPinned },
   { label: "Orders", description: "Order activity and updates", icon: ClipboardList },
 ];
@@ -101,13 +101,25 @@ export default function StaffDashboardPage() {
             <span className="dashboard-eyebrow">WORKSPACE OVERVIEW</span>
             <h2 id="future-tools-heading">Management tools</h2>
           </div>
-          <span className="dashboard-coming-soon">Coming in a future phase</span>
+          <span className="dashboard-coming-soon">{canViewInventory(user) ? "Inventory active" : "Coming in a future phase"}</span>
         </div>
         <p className="dashboard-placeholder-intro">
-          These sections are placeholders. Management actions are not available here yet.
+          {canViewInventory(user)
+            ? "Inventory is available in your workspace. Other management actions are planned for a future phase."
+            : "Management actions are planned for a future phase."}
         </p>
 
         <div className="dashboard-feature-grid">
+          {canViewInventory(user) && (
+            <Link className="dashboard-feature-card dashboard-feature-link" to="/dashboard/inventory">
+              <span className="dashboard-feature-icon"><Boxes size={20} aria-hidden="true" /></span>
+              <div>
+                <h3>Branch inventory</h3>
+                <p>Current stock and movement history</p>
+              </div>
+              <span className="dashboard-feature-status">Open</span>
+            </Link>
+          )}
           {futureSections.map(({ label, description, icon: Icon }) => (
             <article className="dashboard-feature-card" key={label}>
               <span className="dashboard-feature-icon"><Icon size={20} aria-hidden="true" /></span>

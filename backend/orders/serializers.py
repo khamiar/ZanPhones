@@ -5,6 +5,8 @@ from rest_framework import serializers
 from decimal import Decimal
 
 from branches.models import Branch, BranchStock
+from branches.models import StockMovement
+from branches.services import record_stock_movement
 from .models import Customer, Order, OrderItem
 from .utils import generate_whatsapp_link
 
@@ -52,7 +54,7 @@ class OrderCreateSerializer(serializers.Serializer):
         many=True
     )
 
-    
+
     def validate_customer(self, value):
         name = value.get("name")
         phone = value.get("phone")
@@ -219,7 +221,7 @@ class OrderCreateSerializer(serializers.Serializer):
             customer.full_name = customer_data["name"]
             customer.save(update_fields=["full_name"])
 
-        
+
         # Create the order.
         order = Order.objects.create(
             customer=customer,
@@ -241,15 +243,18 @@ class OrderCreateSerializer(serializers.Serializer):
                 subtotal=item["subtotal"]
             )
 
-            item["stock"].quantity -= item["quantity"]
-
-            item["stock"].save(
-                update_fields=["quantity"]
+            record_stock_movement(
+                branch=branch,
+                product=item["product"],
+                movement_type=StockMovement.MovementType.SOLD,
+                quantity=item["quantity"],
+                order=order,
+                note=f"Checkout order {order.order_number}",
+                locked_stock=item["stock"],
             )
 
         return order
 
-    
 
 
 class OrderResponseSerializer(serializers.ModelSerializer):
@@ -303,4 +308,4 @@ class OrderResponseSerializer(serializers.ModelSerializer):
         ]
 
 
-    
+

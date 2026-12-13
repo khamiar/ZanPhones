@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
   Home,
+  Boxes,
   LayoutDashboard,
   ShoppingCart,
   Smartphone,
@@ -8,7 +9,7 @@ import {
 } from "lucide-react";
 import CartSummary from "../components/CartSummary";
 import { useAuth } from "../context/AuthContext";
-import { canAccessStaffManagement } from "../utils/permissions";
+import { canAccessStaffManagement, canViewInventory } from "../utils/permissions";
 
 export default function MainLayout() {
   const { user, isAuthenticated } = useAuth();
@@ -17,6 +18,7 @@ export default function MainLayout() {
     location.pathname === "/dashboard" ||
     location.pathname.startsWith("/dashboard/");
   const isStaffManagement = location.pathname.startsWith("/dashboard/staff");
+  const isInventory = location.pathname.startsWith("/dashboard/inventory");
 
   return (
     <div className="app-shell">
@@ -52,6 +54,12 @@ export default function MainLayout() {
                 <LayoutDashboard size={18} />
                 Staff workspace
               </NavLink>
+              {canViewInventory(user) && (
+                <NavLink to="/dashboard/inventory">
+                  <Boxes size={18} />
+                  Inventory
+                </NavLink>
+              )}
               {canAccessStaffManagement(user) && (
                 <NavLink to="/dashboard/staff">
                   <UsersRound size={18} />
@@ -80,6 +88,8 @@ export default function MainLayout() {
             <div className="topbar-title">
               {isStaffManagement
                 ? "Staff management"
+                : isInventory
+                  ? "Branch inventory"
                 : isStaffWorkspace
                   ? "Workspace overview"
                   : "Good tech. Great prices."}

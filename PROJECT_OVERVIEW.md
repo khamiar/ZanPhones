@@ -46,7 +46,8 @@ Zan Phones & Accessories is a retail storefront and staff workspace for phone an
 | `/cart` | `CartPage` | Public cart review and quantity/removal actions |
 | `/checkout` | `CheckoutPage` | Public customer, branch, currency, and order submission flow |
 | `/login` | `LoginPage` | Public staff sign-in; successful login returns to a saved path or `/dashboard` |
-| `/dashboard` | `StaffDashboardPage` | Any authenticated staff account; profile, branch/role indicators, logout, and future-tool placeholders |
+| `/dashboard` | `StaffDashboardPage` | Any authenticated staff account; profile, branch/role indicators, inventory entry point, logout, and future-tool placeholders |
+| `/dashboard/inventory` | `InventoryPage` | Authenticated inventory view; assigned-branch staff can read, while authorized admins/managers can record manual movements |
 | `/dashboard/staff` | `StaffManagementPage` | Roles allowed by `canAccessStaffManagement`; directory/search/filter/refresh/create entry point |
 | `/dashboard/staff/new` | `StaffCreatePage` | Roles allowed by `canCreateStaff`; creates an account through the staff API |
 | `/dashboard/staff/:id` | `StaffDetailsPage` | Roles allowed by `canManageStaff`; profile and server-provided lifecycle capabilities/actions |
@@ -69,6 +70,12 @@ Staff pages import methods from `services/staffService.js`; that service uses th
 - Lifecycle: `activateStaff(id)` / `deactivateStaff(id)` → corresponding `POST` action; response is `{ message, user }`
 
 The directory displays only username, full name, email, application role, branch, active status, and date joined. Profile responses include target-specific `capabilities` (`can_view`, `can_edit`, `can_activate`, `can_deactivate`) computed by Django for the current requester. The UI fails closed when those capability values are absent. Edit payloads are built from an explicit allowlist; current form fields are email, first name, and last name. The API exposes combined `full_name` for display, not separate first/last names, so the edit page’s name inputs start blank and blank values are omitted to preserve current names.
+
+### Inventory and stock movement data flow
+
+`InventoryPage` uses `services/inventoryService.js` with the existing Axios instance. It reads the current balance from `GET /api/v1/stock/`, the active catalog from the public product endpoint, and authorized movement history from `GET /api/v1/stock-movements/`. Authorized roles submit manual movements to `POST /api/v1/stock-movements/`; after success, the page reloads balances and history. `STAFF` can review inventory and history for their assigned branch but cannot submit movements. Branch managers are restricted to their branch; Admin and Super Admin roles can work across branches. Django enforces these rules for every request.
+
+Manual movement types are OPENING, RECEIVED, RETURNED, DAMAGED, ADJUSTMENT_IN, and ADJUSTMENT_OUT. SOLD records are created by checkout. TRANSFER_IN and TRANSFER_OUT are represented in the model for a future paired-transfer workflow, but are rejected by the manual endpoint until that atomic workflow exists. Movement history is read-only through the API.
 
 ## Authentication and API client
 
@@ -101,6 +108,8 @@ The directory displays only username, full name, email, application role, branch
 | `/api/v1/staff/{id}/` | GET, PUT, PATCH | Scoped profile retrieval/update; update serializer prevents protected fields from being changed |
 | `/api/v1/staff/{id}/activate/` | POST | Activates an authorized target; returns `{ message, user }` |
 | `/api/v1/staff/{id}/deactivate/` | POST | Deactivates an authorized target; self-deactivation is denied; returns `{ message, user }` |
+| `/api/v1/stock-movements/` | GET | Read-only history; branch-scoped for branch managers/staff, cross-branch for admins |
+| `/api/v1/stock-movements/` | POST | Permitted manual movements for Admin, Super Admin, or assigned-branch manager; staff cannot write |
 
 Application role and branch scoping are enforced in accounts permissions/querysets. `SUPER_ADMIN` and `ADMIN` may see the authorized cross-branch directory; `BRANCH_MANAGER` is restricted to their assigned branch; `STAFF` is denied staff management. Create/update/status operations have narrower target rules enforced by serializers, permissions, and server-derived capabilities. Django Admin is separately controlled by Django superuser status; its user administration is not equivalent to the branch-scoped REST API.
 
@@ -120,6 +129,8 @@ Application role and branch scoping are enforced in accounts permissions/queryse
 
 Checkout validates customer data, active branch, non-empty distinct product IDs, positive quantities, active products, and available inventory. A database transaction and `select_for_update()` protect stock rows while order/item snapshots are created and inventory is deducted. Failed checkout rolls back. Ordinary checkout tests do not prove simultaneous last-item behavior; that needs a dedicated PostgreSQL concurrency test.
 
+Stock balances remain in `BranchStock`; the ledger adds append-only `StockMovement` rows. The movement service locks the balance, applies movement direction, rejects invalid quantities or negative results, and creates the ledger row in the same atomic transaction. Inbound movements may initialize a missing branch/product balance; outbound movements cannot debit a missing or insufficient balance. Checkout records linked SOLD movements inside its existing order transaction, so order, item, balance, and ledger either commit or roll back together. The pending `branches.0002_stockmovement` migration creates the ledger and snapshots each nonzero existing balance as OPENING with a system-baseline note and no guessed staff actor; it does not alter the existing quantity. This migration has not been applied.
+
 Domain models include categories, products/product images, branches/branch stock, customers, orders/order items, and currency configuration. Product/order serializers define API payloads and order price snapshots; `core` exposes configured currency conversion data.
 
 ## Configuration and deployment
@@ -132,4 +143,4 @@ Deployment is not complete until the host provides real secret/database/origin v
 
 The repository has backend automated tests and frontend `lint`/`build` scripts. The latest reported backend run passed all 96 tests against PostgreSQL. Recent deployment-configuration checks also passed Django `check`, frontend lint/build, `makemigrations --check --dry-run` (no migration changes detected), and `git diff --check`. Treat these as the reported results for that verification run; rerun them after backend, frontend, or environment changes that could affect the result.
 
-Known gaps include no React automated test framework, no staff deletion or password-change API, dashboard management placeholders for products/inventory/branches/orders, session refresh-token JavaScript exposure, no configured production application server or media-storage provider, and no dedicated PostgreSQL concurrent-checkout test. The backend remains authoritative for staff authorization regardless of frontend navigation.
+Known gaps include no React automated test framework, no staff deletion or password-change API, dashboard management placeholders for products/branches/orders, session refresh-token JavaScript exposure, no configured production application server or media-storage provider, and no dedicated PostgreSQL concurrent-checkout test. The inventory migration and its changes are awaiting PostgreSQL 18 on port 5432 before they can be tested or applied. The backend remains authoritative for staff and inventory authorization regardless of frontend navigation.

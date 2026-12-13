@@ -19,6 +19,7 @@ import StaffManagementPage from "./pages/StaffManagementPage";
 import StaffDetailsPage from "./pages/StaffDetailsPage";
 import StaffCreatePage from "./pages/StaffCreatePage";
 import StaffEditPage from "./pages/StaffEditPage";
+import InventoryPage from "./pages/InventoryPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 import {
   canAccessStaffManagement,
@@ -38,6 +39,7 @@ function App() {
 
           <Route element={<ProtectedRoute />}>
             <Route path="/dashboard" element={<StaffDashboardPage />} />
+            <Route path="/dashboard/inventory" element={<InventoryPage />} />
             <Route element={<ProtectedRoute authorize={canAccessStaffManagement} />}>
               <Route path="/dashboard/staff" element={<StaffManagementPage />} />
             </Route>

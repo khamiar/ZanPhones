@@ -25,6 +25,22 @@ export function canManageStaff(user) {
   return canAccessStaffManagement(user);
 }
 
+export function canViewInventory(user) {
+  if (!user) return false;
+  if (user.is_superuser === true || user.role === "SUPER_ADMIN" || user.role === "ADMIN") {
+    return true;
+  }
+  return ["BRANCH_MANAGER", "STAFF"].includes(user.role) && user.branch_id != null;
+}
+
+export function canManageInventory(user) {
+  if (!user) return false;
+  if (user.is_superuser === true || user.role === "SUPER_ADMIN" || user.role === "ADMIN") {
+    return true;
+  }
+  return user.role === "BRANCH_MANAGER" && user.branch_id != null;
+}
+
 // Target-specific controls use server-derived permissions. Missing capability
 // data fails closed and the backend still enforces every write.
 export function canEditStaffTarget(target) {
